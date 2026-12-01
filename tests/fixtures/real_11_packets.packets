@@ -1,0 +1,13 @@
+# real capture from the station, 2026-12-01 20:57:12
+# Read with an 11th packet (start of the next frame). Bytes past 64 are ignored.
+01 62 00 00 00 00 00 00
+07 00 03 63 f0 fc 00 0c
+07 c0 00 0c c0 00 0c 00
+07 fa ff ff 2f 3f 42 00
+07 00 01 01 80 60 15 12
+07 c0 26 f0 01 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+01 62 00 00 00 00 00 00

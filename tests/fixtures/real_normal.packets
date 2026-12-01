@@ -1,0 +1,13 @@
+# real capture from the station, 2026-12-01 20:57:14
+# Normal 10-packet read. Rain gauge and anemometer are dead:
+# rain reports all-ones (no value), wind reports 0. Channels 2 and 3 are empty.
+01 62 00 00 00 00 00 00
+07 00 03 63 f0 fc 00 0c
+07 c0 00 0c c0 00 0c 00
+07 fa ff ff 2f 3f 42 00
+07 00 01 01 10 61 15 12
+07 c0 26 f0 01 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
