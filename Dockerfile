@@ -8,7 +8,7 @@ RUN apt-get update && \
 WORKDIR /app
 
 # Copy source files
-COPY CMakeLists.txt deaprotocol.c deaprotocol.h hidapi.h \
+COPY CMakeLists.txt deaprotocol.c deaprotocol.h dea_decode.c dea_decode.h hidapi.h \
      main.c sysdefs.h wvutils.c README.md ./
 
 # Build
