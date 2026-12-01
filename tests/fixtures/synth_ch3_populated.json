@@ -1,0 +1,25 @@
+{
+  "valid": true,
+  "indoor": {
+    "temperature_c": 4.8,
+    "humidity_pct": 62
+  },
+  "channels": [
+    {
+      "temperature_c": -4.9,
+      "humidity_pct": 63
+    },
+    null,
+    {
+      "temperature_c": 18.7,
+      "humidity_pct": 55
+    }
+  ],
+  "pressure_hpa": 1010,
+  "rain_total_mm": null,
+  "wind": {
+    "avg_ms": 0.0,
+    "gust_ms": 0.0,
+    "direction_deg": 0.0
+  }
+}

@@ -1,0 +1,12 @@
+# synthetic, derived from real_normal
+# Indoor -12.3 C (12-bit two's complement 0xf85), humidity 45 %.
+01 45 00 00 00 00 00 00
+07 50 f8 63 f0 fc 00 0c
+07 c0 00 0c c0 00 0c 00
+07 fa ff ff 2f 3f 42 00
+07 00 01 01 10 61 15 12
+07 c0 26 f0 01 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
+07 00 00 00 00 00 00 00
