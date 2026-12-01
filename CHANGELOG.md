@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-01
+
 ### Fixed
 - `rain.csv` and `wind.csv` are now written to `DATA_FOLDER` like the other files. Previously they were lost when the Docker container was recreated.
 - External channel 3 is decoded correctly, so it works as a fallback for channel 1.
@@ -39,5 +41,6 @@ First tagged release. It covers the C implementation as it has run in production
 - Removed the trailing comma from CSV rows.
 - The Docker image now includes `tzdata` and builds without interactive prompts.
 
-[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/federicoB/DeA_reader/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/federicoB/DeA_reader/releases/tag/v1.0.0
