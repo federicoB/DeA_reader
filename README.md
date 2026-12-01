@@ -31,7 +31,7 @@ CSV files appear in `./data`. To follow the live readings:
 docker compose logs -f
 ```
 
-The container needs access to `/dev/bus/usb`, so the Compose file runs it privileged. Timestamps use the container's timezone, which is UTC unless you set `TZ` (for example `TZ=Europe/Rome`) under `environment` in `docker-compose.yml`.
+The container needs access to `/dev/bus/usb`, so the Compose file runs it privileged. Timestamps use the container's timezone, which is UTC unless you set `TZ` to your timezone under `environment` in `docker-compose.yml`.
 
 ## Building from source
 
@@ -47,6 +47,16 @@ Build and run:
 cmake .
 make
 sudo ./dea_reader
+```
+
+## Running the tests
+
+The decoding is tested against the shared fixtures in `tests/fixtures/`. The tests are not built by default; enabling them downloads [cJSON](https://github.com/DaveGamble/cJSON) at configure time (the station libraries are not needed):
+
+```sh
+cmake -S . -B build -DDEA_TESTS=ON
+cmake --build build
+ctest --test-dir build --output-on-failure
 ```
 
 ## Configuration
@@ -67,13 +77,11 @@ The program appends one row per sample to each file. The files have no header ro
 | `wind.csv` | timestamp, average speed (mph), gust speed (mph), direction (degrees) |
 | `rain.csv` | timestamp, cumulative rain (mm) |
 
-The outdoor reading comes from external channel 1. Rows are skipped while the outdoor sensor is disconnected. Invalid indoor readings are written as `9999`.
+The outdoor reading comes from external channel 1, with channel 3 as a fallback when channel 1 has no data. Rows are skipped while no outdoor sensor reports data, and while the rain gauge reports no data. Invalid indoor readings are written as `9999`.
 
 ## Known issues
 
-- `rain.csv` and `wind.csv` are always written to the working directory and ignore `DATA_FOLDER`. With Docker, they end up inside the container instead of in `./data`.
-- External channel 3 is not read correctly, so it cannot serve as a backup for channel 1.
-- Memory use grows slowly, by about 1 MB per week. Restarting the program resets it.
+- Rain and wind are only as good as the outdoor sensors: a disconnected anemometer reports 0, which cannot be told apart from calm air.
 
 ## Credits
 
