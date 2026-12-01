@@ -79,10 +79,6 @@ The program appends one row per sample to each file. The files have no header ro
 
 The outdoor reading comes from external channel 1, with channel 3 as a fallback when channel 1 has no data. Rows are skipped while no outdoor sensor reports data, and while the rain gauge reports no data. Invalid indoor readings are written as `9999`.
 
-## Known issues
-
-- Rain and wind are only as good as the outdoor sensors: a disconnected anemometer reports 0, which cannot be told apart from calm air.
-
 ## Credits
 
 Based on the original 2011 code by Folly from the MeteoNetwork forum, refactored and fixed by Federico Bertani.
