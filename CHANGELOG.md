@@ -6,10 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-02
+
 Version 2 is a rewrite in Rust. The output format and the Docker setup change; see "Upgrading from 1.x" in the README.
 
 ### Added
-- MQTT output with Home Assistant discovery, availability and a last will (`OUTPUT=mqtt` or `csv,mqtt`).
+- MQTT output with Home Assistant discovery, availability and a last will (`OUTPUT=mqtt` or `csv,mqtt`). Discovery is sent again when Home Assistant restarts.
 - Replay mode (`REPLAY_DIR`) to run without the station.
 - Configuration for the poll interval and MQTT through environment variables.
 - The station is reopened automatically after a USB error.
@@ -58,6 +60,7 @@ First tagged release. It covers the C implementation as it has run in production
 - Removed the trailing comma from CSV rows.
 - The Docker image now includes `tzdata` and builds without interactive prompts.
 
-[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v1.0.1...HEAD
+[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/federicoB/DeA_reader/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/federicoB/DeA_reader/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/federicoB/DeA_reader/releases/tag/v1.0.0
