@@ -3,11 +3,17 @@ services:
     build: .
     image: dea_reader:latest
     container_name: dea_reader
-    privileged: true
-    environment:
-      - DATA_FOLDER=data
-    devices:
-      - "/dev/bus/usb:/dev/bus/usb"
-    volumes:
-      - ./data:/app/data  # map host current dir to /app in container
     restart: unless-stopped
+    init: true # forwards stop signals to the program
+    environment:
+      - OUTPUT=csv # csv, mqtt or csv,mqtt
+      # - MQTT_HOST=broker.example
+      # - MQTT_PORT=1883
+      # - MQTT_USER=
+      # - MQTT_PASSWORD=
+    volumes:
+      - ./data:/data
+      # USB access without privileged mode; also survives replugging the station
+      - /dev/bus/usb:/dev/bus/usb
+    device_cgroup_rules:
+      - "c 189:* rmw"

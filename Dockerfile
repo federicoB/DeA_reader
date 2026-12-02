@@ -1,18 +1,13 @@
-FROM ubuntu:22.04
+# Build stage: a fully static binary (musl, with libusb compiled in)
+FROM rust:1-alpine AS build
+RUN apk add --no-cache musl-dev linux-headers
+WORKDIR /src
+COPY Cargo.toml Cargo.lock ./
+COPY src ./src
+RUN cargo build --release --locked
 
-ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && \
-    apt-get install -y radlib-dev build-essential cmake libusb-dev libusb-1.0-0 libusb-1.0-0-dev tzdata && \
-    apt-get clean
-
-WORKDIR /app
-
-# Copy source files
-COPY CMakeLists.txt deaprotocol.c deaprotocol.h dea_decode.c dea_decode.h hidapi.h \
-     main.c sysdefs.h wvutils.c README.md ./
-
-# Build
-RUN cmake . && make
-
-# Default command
-CMD ["./dea_reader"]
+# Runtime stage: nothing but the binary
+FROM scratch
+COPY --from=build /src/target/release/dea_reader /dea_reader
+ENV DATA_FOLDER=/data
+ENTRYPOINT ["/dea_reader"]

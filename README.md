@@ -1,21 +1,23 @@
 # DeA Reader
 
-A small Linux daemon that reads live data from the **De Agostini weather station** control unit over USB and logs it to CSV files.
+A small Linux daemon that reads live data from the **De Agostini weather station** control unit over USB and publishes it to **CSV** and/or **MQTT** (with Home Assistant auto-discovery).
 
 ![De Agostini weather station](https://user-images.githubusercontent.com/15829877/130367641-15b14f5a-2320-4fe8-8570-8837af5f9190.png)
 
 ## Features
 
 - Reads the station's control unit directly over USB (no vendor software needed)
-- Polls every 60 seconds and validates each sample by reading it twice and comparing the two reads
-- Logs indoor and outdoor temperature and humidity, rain, wind and barometric pressure
-- Writes plain CSV files that work with any spreadsheet, plotting tool or data library
-- Ships with a Dockerfile and a Docker Compose file for unattended operation
+- Polls every 60 seconds and keeps a sample only when two consecutive reads agree
+- Indoor and up to three outdoor temperature/humidity sensors, pressure, rain and wind
+- **CSV output**: one file with a header row, metric units, UTC timestamps
+- **MQTT output**: the station appears in Home Assistant as a device, with no YAML
+- Written in Rust: a single static binary in a Docker image of under 2 MB
+- Replay mode to run everything without the station
 
 ## Requirements
 
-- Linux with USB access to the station (root, or a udev rule for USB vendor `0x1130`, product `0x6880`)
-- A De Agostini weather station control unit connected over USB
+- Linux with the station's control unit connected over USB (USB ID `1130:6880`)
+- Docker, or a Rust toolchain to build from source
 
 ## Quick start with Docker (recommended)
 
@@ -23,65 +25,88 @@ A small Linux daemon that reads live data from the **De Agostini weather station
 git clone https://github.com/federicoB/DeA_reader.git
 cd DeA_reader
 docker compose up -d --build
-```
-
-CSV files appear in `./data`. To follow the live readings:
-
-```sh
 docker compose logs -f
 ```
 
-The container needs access to `/dev/bus/usb`, so the Compose file runs it privileged. Timestamps use the container's timezone, which is UTC unless you set `TZ` to your timezone under `environment` in `docker-compose.yml`.
+Samples are written to `./data/readings.csv`. To publish to MQTT as well, set `OUTPUT=csv,mqtt` and `MQTT_HOST` in `docker-compose.yml`.
 
-## Building from source
-
-Install the dependencies (Debian or Ubuntu):
-
-```sh
-sudo apt-get install build-essential cmake radlib-dev libusb-dev libusb-1.0-0-dev
-```
-
-Build and run:
-
-```sh
-cmake .
-make
-sudo ./dea_reader
-```
-
-## Running the tests
-
-The decoding is tested against the shared fixtures in `tests/fixtures/`. The tests are not built by default; enabling them downloads [cJSON](https://github.com/DaveGamble/cJSON) at configure time (the station libraries are not needed):
-
-```sh
-cmake -S . -B build -DDEA_TESTS=ON
-cmake --build build
-ctest --test-dir build --output-on-failure
-```
+The container gets access to USB devices through a device rule instead of privileged mode, so it keeps working if the station is unplugged and plugged back in.
 
 ## Configuration
 
-| Environment variable | Default | Description |
+All settings are environment variables.
+
+| Variable | Default | Description |
 |---|---|---|
-| `DATA_FOLDER` | current directory | Folder where the CSV files are written. It must already exist. |
+| `OUTPUT` | `csv` | `csv`, `mqtt` or `csv,mqtt` |
+| `DATA_FOLDER` | `.` (`/data` in Docker) | Folder for `readings.csv`. It must exist. |
+| `POLL_INTERVAL` | `60` | Seconds between samples |
+| `MQTT_HOST` | — | Broker host name, required for MQTT |
+| `MQTT_PORT` | `1883` | Broker port |
+| `MQTT_USER`, `MQTT_PASSWORD` | — | Broker credentials, if needed |
+| `MQTT_TOPIC_PREFIX` | `dea_reader` | Prefix for the state and availability topics, also used as the device ID |
+| `REPLAY_DIR` | — | Read `.packets` files from this folder instead of the USB station |
+| `RUST_LOG` | `info` | Log level (`debug` shows every USB read) |
 
-## Output
+## CSV output
 
-The program appends one row per sample to each file. The files have no header row. Timestamps use the format `YYYY-MM-DD HH:MM:SS` in local time.
+`readings.csv` gets one row per sample. A missing value (for example a disconnected sensor) is an empty cell.
 
-| File | Columns |
+| Column | Unit |
 |---|---|
-| `internal_temp.csv` | timestamp, temperature (°C), humidity (%) |
-| `external_temp.csv` | timestamp, temperature (°C), humidity (%) |
-| `pressure.csv` | timestamp, pressure (hPa) |
-| `wind.csv` | timestamp, average speed (mph), gust speed (mph), direction (degrees) |
-| `rain.csv` | timestamp, cumulative rain (mm) |
+| `time` | UTC, RFC 3339 (`2026-12-01T21:35:05Z`) |
+| `indoor_temp_c`, `indoor_humidity_pct` | °C, % |
+| `ch1_temp_c` … `ch3_humidity_pct` | °C, %, outdoor channels 1 to 3 |
+| `pressure_hpa` | hPa |
+| `rain_total_mm` | mm, running total reported by the station |
+| `wind_avg_kmh`, `wind_gust_kmh` | km/h |
+| `wind_dir_deg` | degrees |
 
-The outdoor reading comes from external channel 1, with channel 3 as a fallback when channel 1 has no data. Rows are skipped while no outdoor sensor reports data, and while the rain gauge reports no data. Invalid indoor readings are written as `9999`.
+## Home Assistant (MQTT)
+
+With MQTT enabled, the reader publishes:
+
+- **Discovery** messages (retained) under `homeassistant/sensor/<prefix>/…/config`. Home Assistant creates a "DeA Weather Station" device with one sensor per value. Outdoor channels appear once they first report data.
+- **State**: one retained JSON message per sample on `<prefix>/state`, with the same field names as the CSV columns.
+- **Availability** on `<prefix>/availability`: `online` while running, `offline` (last will) when the reader stops or loses the connection.
+
+The MQTT integration must be set up in Home Assistant with discovery enabled (the default). If the broker is unreachable, the reader keeps writing CSV and reconnects in the background.
+
+## Building from source
+
+```sh
+cargo build --release
+sudo ./target/release/dea_reader
+```
+
+USB access needs root, or a udev rule that gives your user access to the device `1130:6880`.
+
+## Tests
+
+```sh
+cargo test
+```
+
+The decoding is checked against shared fixtures in `tests/fixtures/`: raw USB reads with their expected readings, some captured from a real station and some built by hand (see `tests/fixtures/README.md`).
+
+To try the whole program without a station:
+
+```sh
+REPLAY_DIR=tests/fixtures POLL_INTERVAL=1 cargo run
+```
+
+## Upgrading from 1.x
+
+Version 2 is a rewrite with a new output format:
+
+- The five CSV files of 1.x are replaced by a single `readings.csv`. Existing files are left untouched.
+- Timestamps are in UTC (previously local time), so `TZ` is no longer needed.
+- Wind is in km/h instead of mph.
+- In Docker, data goes to `/data` in the container (previously `/app/data`), and the container no longer runs privileged. Use the new `docker-compose.yml`.
 
 ## Credits
 
-Based on the original 2011 code by Folly from the MeteoNetwork forum, refactored and fixed by Federico Bertani.
+Based on the original 2011 C code by Folly from the MeteoNetwork forum, refactored and fixed by Federico Bertani, and rewritten in Rust for version 2.
 
 ## License
 
