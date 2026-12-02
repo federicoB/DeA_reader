@@ -16,6 +16,8 @@ use crate::record::Record;
 /// Requests queued while the broker is unreachable; beyond this, samples are dropped.
 const QUEUE: usize = 32;
 const RECONNECT_DELAY: Duration = Duration::from_secs(5);
+/// Home Assistant's birth/will topic: discovery is re-sent when it comes back online.
+const HA_STATUS: &str = "homeassistant/status";
 
 /// One Home Assistant sensor, mapped to a `Record` field.
 struct Sensor {
@@ -216,6 +218,11 @@ fn announce(client: &Client, topics: &Topics, channels: [bool; 3]) {
     }
 }
 
+/// True for Home Assistant's birth message (it has just started and needs discovery again).
+fn is_ha_online(topic: &str, payload: &[u8]) -> bool {
+    topic == HA_STATUS && payload == b"online"
+}
+
 pub struct MqttOutput {
     client: Client,
     topics: Arc<Topics>,
@@ -248,6 +255,16 @@ impl MqttOutput {
                 match event {
                     Ok(Event::Incoming(Packet::ConnAck(_))) => {
                         info!("mqtt: connected to {broker}");
+                        let known = *thread_channels.lock().unwrap_or_else(|e| e.into_inner());
+                        if let Err(e) = thread_client.try_subscribe(HA_STATUS, QoS::AtMostOnce) {
+                            warn!("mqtt: could not subscribe to {HA_STATUS}: {e}");
+                        }
+                        announce(&thread_client, &thread_topics, known);
+                    }
+                    Ok(Event::Incoming(Packet::Publish(p)))
+                        if is_ha_online(&p.topic, &p.payload) =>
+                    {
+                        info!("mqtt: Home Assistant is online, re-sending discovery");
                         let known = *thread_channels.lock().unwrap_or_else(|e| e.into_inner());
                         announce(&thread_client, &thread_topics, known);
                     }
@@ -355,6 +372,13 @@ mod tests {
         assert_eq!(discovery_messages(&topics, [false; 3]).len(), 7);
         assert_eq!(discovery_messages(&topics, [true, false, false]).len(), 9);
         assert_eq!(channels_with_data(&sample_record()), [true, false, false]);
+    }
+
+    #[test]
+    fn home_assistant_birth_message_triggers_discovery() {
+        assert!(is_ha_online("homeassistant/status", b"online"));
+        assert!(!is_ha_online("homeassistant/status", b"offline"));
+        assert!(!is_ha_online("dea_reader/state", b"online"));
     }
 
     #[test]

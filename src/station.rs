@@ -52,6 +52,24 @@ impl UsbStation {
 
 impl Station for UsbStation {
     fn read(&mut self) -> Result<Vec<Packet>, StationError> {
+        // A read cut short by a timeout leaves the rest of its frame queued in
+        // the device; discard it so this read starts at a frame boundary.
+        let mut stale = [0u8; 8];
+        let mut discarded = 0;
+        while discarded < MAX_PACKETS {
+            match self
+                .handle
+                .read_interrupt(ENDPOINT_IN, &mut stale, Duration::from_millis(10))
+            {
+                Ok(_) => discarded += 1,
+                Err(rusb::Error::Timeout) => break,
+                Err(e) => return Err(e.into()),
+            }
+        }
+        if discarded > 0 {
+            debug!("discarded {discarded} stale packets");
+        }
+
         // bmRequestType 0x21 (class, interface, host to device), SET_REPORT, output report 0
         self.handle
             .write_control(0x21, 0x09, 0x0200, 0, &COMMAND, Duration::from_secs(1))?;
