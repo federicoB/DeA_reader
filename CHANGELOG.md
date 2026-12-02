@@ -6,6 +6,23 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+Version 2 is a rewrite in Rust. The output format and the Docker setup change; see "Upgrading from 1.x" in the README.
+
+### Added
+- MQTT output with Home Assistant discovery, availability and a last will (`OUTPUT=mqtt` or `csv,mqtt`).
+- Replay mode (`REPLAY_DIR`) to run without the station.
+- Configuration for the poll interval and MQTT through environment variables.
+- The station is reopened automatically after a USB error.
+
+### Changed
+- Rewritten in Rust. The Docker image is a single static binary of under 2 MB (previously about 400 MB).
+- The five CSV files are replaced by a single `readings.csv` with a header row, UTC timestamps, metric units (wind in km/h) and empty cells for missing values.
+- All three outdoor channels are reported separately; the channel 3 fallback for channel 1 is gone.
+- The container no longer runs privileged and writes to `/data`.
+
+### Removed
+- The C implementation and its radlib and libusb 0.1 dependencies.
+
 ## [1.0.1] - 2026-12-01
 
 ### Fixed
