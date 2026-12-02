@@ -1,7 +1,7 @@
 services:
   dea_reader:
     build: .
-    image: dea_reader:latest
+    image: ghcr.io/federicob/dea_reader:latest
     container_name: dea_reader
     restart: unless-stopped
     init: true # forwards stop signals to the program

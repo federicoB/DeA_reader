@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-02
+
+### Added
+- Prebuilt Docker images on GitHub Container Registry: `ghcr.io/federicob/dea_reader`, tagged with the version (for example `:2.0.1`) and `:latest`. `docker-compose.yml` uses it, so `--build` is no longer needed.
+- Continuous integration on GitHub Actions: tests run on every push and pull request.
+
 ## [2.0.0] - 2026-12-02
 
 Version 2 is a rewrite in Rust. The output format and the Docker setup change; see "Upgrading from 1.x" in the README.
@@ -60,7 +66,8 @@ First tagged release. It covers the C implementation as it has run in production
 - Removed the trailing comma from CSV rows.
 - The Docker image now includes `tzdata` and builds without interactive prompts.
 
-[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v2.0.1...HEAD
+[2.0.1]: https://github.com/federicoB/DeA_reader/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/federicoB/DeA_reader/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/federicoB/DeA_reader/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/federicoB/DeA_reader/releases/tag/v1.0.0

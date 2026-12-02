@@ -24,9 +24,11 @@ A small Linux daemon that reads live data from the **De Agostini weather station
 ```sh
 git clone https://github.com/federicoB/DeA_reader.git
 cd DeA_reader
-docker compose up -d --build
+docker compose up -d
 docker compose logs -f
 ```
+
+This pulls the prebuilt image `ghcr.io/federicob/dea_reader:latest`. Version tags are published too (for example `:2.0.1`); set one in `docker-compose.yml` to pin a release. To build the image yourself instead, run `docker compose up -d --build`.
 
 Samples are written to `./data/readings.csv`. To publish to MQTT as well, set `OUTPUT=csv,mqtt` and `MQTT_HOST` in `docker-compose.yml`.
 
