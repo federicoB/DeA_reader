@@ -29,7 +29,7 @@ dependencies = [
 
 [[package]]
 name = "dea_reader"
-version = "2.0.1"
+version = "2.0.2"
 dependencies = [
  "env_logger",
  "log",

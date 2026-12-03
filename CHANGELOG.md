@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.2] - 2026-12-03
+
+### Added
+- Home Assistant "Last reading" sensor (timestamp of the latest sample). It changes with every sample, so it shows whether the station is still reporting even when all the values stay the same; use it for "no data" alerts.
+
 ## [2.0.1] - 2026-12-02
 
 ### Added
@@ -66,7 +71,8 @@ First tagged release. It covers the C implementation as it has run in production
 - Removed the trailing comma from CSV rows.
 - The Docker image now includes `tzdata` and builds without interactive prompts.
 
-[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v2.0.1...HEAD
+[Unreleased]: https://github.com/federicoB/DeA_reader/compare/v2.0.2...HEAD
+[2.0.2]: https://github.com/federicoB/DeA_reader/compare/v2.0.1...v2.0.2
 [2.0.1]: https://github.com/federicoB/DeA_reader/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/federicoB/DeA_reader/compare/v1.0.1...v2.0.0
 [1.0.1]: https://github.com/federicoB/DeA_reader/compare/v1.0.0...v1.0.1
