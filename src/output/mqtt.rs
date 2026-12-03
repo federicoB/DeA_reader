@@ -24,7 +24,8 @@ struct Sensor {
     field: &'static str,
     name: &'static str,
     device_class: Option<&'static str>,
-    unit: &'static str,
+    /// `None` for values without a unit (the timestamp).
+    unit: Option<&'static str>,
     /// `None` for wind direction: averaging angles is meaningless.
     state_class: Option<&'static str>,
     /// Outdoor channel (0-based) this sensor belongs to; announced only once it reports data.
@@ -35,7 +36,7 @@ const fn sensor(
     field: &'static str,
     name: &'static str,
     device_class: Option<&'static str>,
-    unit: &'static str,
+    unit: Option<&'static str>,
     state_class: Option<&'static str>,
     channel: Option<usize>,
 ) -> Sensor {
@@ -53,14 +54,28 @@ const TEMP: Option<&str> = Some("temperature");
 const HUM: Option<&str> = Some("humidity");
 const M: Option<&str> = Some("measurement");
 
-const SENSORS: [Sensor; 13] = [
-    sensor("indoor_temp_c", "Indoor temperature", TEMP, "°C", M, None),
-    sensor("indoor_humidity_pct", "Indoor humidity", HUM, "%", M, None),
+const SENSORS: [Sensor; 14] = [
+    sensor(
+        "indoor_temp_c",
+        "Indoor temperature",
+        TEMP,
+        Some("°C"),
+        M,
+        None,
+    ),
+    sensor(
+        "indoor_humidity_pct",
+        "Indoor humidity",
+        HUM,
+        Some("%"),
+        M,
+        None,
+    ),
     sensor(
         "ch1_temp_c",
         "Outdoor 1 temperature",
         TEMP,
-        "°C",
+        Some("°C"),
         M,
         Some(0),
     ),
@@ -68,7 +83,7 @@ const SENSORS: [Sensor; 13] = [
         "ch1_humidity_pct",
         "Outdoor 1 humidity",
         HUM,
-        "%",
+        Some("%"),
         M,
         Some(0),
     ),
@@ -76,7 +91,7 @@ const SENSORS: [Sensor; 13] = [
         "ch2_temp_c",
         "Outdoor 2 temperature",
         TEMP,
-        "°C",
+        Some("°C"),
         M,
         Some(1),
     ),
@@ -84,7 +99,7 @@ const SENSORS: [Sensor; 13] = [
         "ch2_humidity_pct",
         "Outdoor 2 humidity",
         HUM,
-        "%",
+        Some("%"),
         M,
         Some(1),
     ),
@@ -92,7 +107,7 @@ const SENSORS: [Sensor; 13] = [
         "ch3_temp_c",
         "Outdoor 3 temperature",
         TEMP,
-        "°C",
+        Some("°C"),
         M,
         Some(2),
     ),
@@ -100,7 +115,7 @@ const SENSORS: [Sensor; 13] = [
         "ch3_humidity_pct",
         "Outdoor 3 humidity",
         HUM,
-        "%",
+        Some("%"),
         M,
         Some(2),
     ),
@@ -108,7 +123,7 @@ const SENSORS: [Sensor; 13] = [
         "pressure_hpa",
         "Pressure",
         Some("atmospheric_pressure"),
-        "hPa",
+        Some("hPa"),
         M,
         None,
     ),
@@ -116,7 +131,7 @@ const SENSORS: [Sensor; 13] = [
         "rain_total_mm",
         "Rain total",
         Some("precipitation"),
-        "mm",
+        Some("mm"),
         Some("total_increasing"),
         None,
     ),
@@ -124,7 +139,7 @@ const SENSORS: [Sensor; 13] = [
         "wind_avg_kmh",
         "Wind speed",
         Some("wind_speed"),
-        "km/h",
+        Some("km/h"),
         M,
         None,
     ),
@@ -132,11 +147,21 @@ const SENSORS: [Sensor; 13] = [
         "wind_gust_kmh",
         "Wind gust",
         Some("wind_speed"),
-        "km/h",
+        Some("km/h"),
         M,
         None,
     ),
-    sensor("wind_dir_deg", "Wind direction", None, "°", None, None),
+    sensor(
+        "wind_dir_deg",
+        "Wind direction",
+        None,
+        Some("°"),
+        None,
+        None,
+    ),
+    // Changes with every sample, unlike the values: lets Home Assistant tell a
+    // silent station from a steady reading.
+    sensor("time", "Last reading", Some("timestamp"), None, None, None),
 ];
 
 struct Topics {
@@ -167,7 +192,6 @@ fn discovery_message(topics: &Topics, s: &Sensor) -> (String, Value) {
         "state_topic": topics.state,
         "value_template": format!("{{{{ value_json.{} }}}}", s.field),
         "availability_topic": topics.availability,
-        "unit_of_measurement": s.unit,
         "device": {
             "identifiers": [topics.prefix],
             "name": "DeA Weather Station",
@@ -175,6 +199,9 @@ fn discovery_message(topics: &Topics, s: &Sensor) -> (String, Value) {
             "sw_version": env!("CARGO_PKG_VERSION"),
         },
     });
+    if let Some(unit) = s.unit {
+        payload["unit_of_measurement"] = json!(unit);
+    }
     if let Some(class) = s.device_class {
         payload["device_class"] = json!(class);
     }
@@ -330,11 +357,7 @@ mod tests {
                 s.field
             );
         }
-        assert_eq!(
-            SENSORS.len(),
-            FIELDS.len() - 1,
-            "every field except time is a sensor"
-        );
+        assert_eq!(SENSORS.len(), FIELDS.len(), "every field is a sensor");
     }
 
     #[test]
@@ -369,9 +392,25 @@ mod tests {
     #[test]
     fn channels_are_announced_only_with_data() {
         let topics = Topics::new("dea_reader");
-        assert_eq!(discovery_messages(&topics, [false; 3]).len(), 7);
-        assert_eq!(discovery_messages(&topics, [true, false, false]).len(), 9);
+        assert_eq!(discovery_messages(&topics, [false; 3]).len(), 8);
+        assert_eq!(discovery_messages(&topics, [true, false, false]).len(), 10);
         assert_eq!(channels_with_data(&sample_record()), [true, false, false]);
+    }
+
+    #[test]
+    fn last_reading_is_a_timestamp_without_unit() {
+        let topics = Topics::new("dea_reader");
+        let msgs = discovery_messages(&topics, [false; 3]);
+        let (topic, p) = msgs
+            .iter()
+            .find(|(t, _)| t.contains("/time/"))
+            .expect("last reading sensor present");
+        assert_eq!(topic, "homeassistant/sensor/dea_reader/time/config");
+        assert_eq!(p["name"], "Last reading");
+        assert_eq!(p["device_class"], "timestamp");
+        assert_eq!(p["value_template"], "{{ value_json.time }}");
+        assert!(p.get("unit_of_measurement").is_none());
+        assert!(p.get("state_class").is_none());
     }
 
     #[test]
